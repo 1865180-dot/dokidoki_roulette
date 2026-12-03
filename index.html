@@ -271,7 +271,7 @@ const cv=$('#wheel'),cx=cv.getContext('2d'),cam=$('#cam'),ptr=$('#ptr'),stage=$(
 const seg=()=>TAU/Math.max(1,P.length);
 function pool(){const a=[];for(let i=st.min;i<=st.max;i++){if(st.abs.includes(i))continue;if(st.ex&&st.picked.includes(i))continue;a.push(i)}return a}
 function rebuild(){P=pool();rot=-.5*seg();updSide()}
-function segCol(i){const n=P.length;if(lucky!=null&&P[i]===lucky)return i%2?'#ffe14a':'#ffc400';if(i===n-1&&n>1&&i%8===0)return PAL[3];return PAL[i%8]}
+function segCol(i){const n=P.length;if(lucky&&lucky.has(P[i]))return i%2?'#ffe14a':'#ffc400';if(i===n-1&&n>1&&i%8===0)return PAL[3];return PAL[i%8]}
 function fit(){const r=cv.getBoundingClientRect(),d=Math.min(3,(window.devicePixelRatio||1)*1.6);cv.width=Math.round(r.width*d);cv.height=cv.width}
 const ro=new ResizeObserver(fit);ro.observe(cv);
 function heatCol(h,t){return h>=4?`hsl(${(t*360)%360} 100% 60%)`:['#ffffff','#3aa0ff','#2ee86a','#ff2d55'][h]}
@@ -315,7 +315,7 @@ function draw(t){
  cx.font=font(fs);cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
  for(let i=0;i<P.length;i++){
   cx.save();cx.rotate(-Math.PI/2+i*s+s/2);cx.translate(tr,0);cx.rotate(Math.PI/2);
-  cx.lineWidth=fs*.16;cx.strokeStyle='rgba(40,0,10,.75)';cx.strokeText(P[i],0,0);cx.fillStyle=(lucky!=null&&P[i]===lucky)?'#ffe14a':'#fff';cx.fillText(P[i],0,0);cx.restore();
+  cx.lineWidth=fs*.16;cx.strokeStyle='rgba(40,0,10,.75)';cx.strokeText(P[i],0,0);cx.fillStyle=(lucky&&lucky.has(P[i]))?'#ffe14a':'#fff';cx.fillText(P[i],0,0);cx.restore();
  }
  cx.restore();};
  face(rot);
@@ -543,15 +543,20 @@ async function run(sc,w){
   if(curIdx()!==w)await ease(targetRot(w,.5,0),1000,inOut);
  }
  else if(sc==='fueru'){
-  const L=P[Math.floor(R()*n)],base=P.slice(),k=Math.max(8,Math.min(30,n));lucky=L;
-  say(`${L}番、ふえろ〜！`,0);S.cut();await cutin(`${L}番が ふえる！？`,'chance');
-  const pos=[...Array(k)].map((_,j)=>Math.floor((j+.5)*base.length/k)),ins=[];
-  for(const j of pos.map((_,j)=>j).sort(()=>R()-.5)){
-   ins.push(j);P=[];base.forEach((x,i)=>{P.push(x);ins.filter(q=>pos[q]===i).forEach(()=>P.push(L))});
-   S.up(1+ins.length%4);if(ins.length%4===0)hop();await wait(Math.max(70,190-ins.length*8));
+  const m=gold?Math.min(n-1,2+Math.floor(R()*3)):1,base=P.slice();
+  const Ls=base.slice().sort(()=>R()-.5).slice(0,m).sort((x,y)=>x-y),names=Ls.join('・');lucky=new Set(Ls);
+  const per=Math.max(6,Math.min(Math.floor(45/m),n)),ins=[];
+  Ls.forEach((L,q)=>{for(let j=0;j<per;j++)ins.push([L,Math.floor(((j+.5)/per+q/(m*per))*base.length)%base.length])});
+  ins.sort(()=>R()-.5);
+  say(`${names}番、ふえろ〜！`,0);S.cut();await cutin(m>1?`ラッキー番号 ${m}つ！`:`${names}番が ふえる！？`,gold?'geki':'chance');
+  if(m>1)await bigText(`${names}番`,'q',1200);
+  for(let c=1;c<=ins.length;c++){
+   const done=ins.slice(0,c);P=[];base.forEach((x,i)=>{P.push(x);done.filter(d=>d[1]===i).forEach(d=>P.push(d[0]))});
+   S.up(1+c%4);if(c%4===0)hop();await wait(Math.max(45,170-c*6));
   }
-  const pct=Math.round(P.filter(x=>x===L).length/P.length*100);
-  flash('#ffe14a');S.fanfare();say(`${L}番の確率 ${pct}%に アップ！`,2600);await bigText(`${L}番 大チャンス！`,'q',1300);
+  const pct=Math.round(P.filter(x=>lucky.has(x)).length/P.length*100);
+  flash('#ffe14a');S.fanfare();say(m>1?`${names}番の確率 あわせて ${pct}%に アップ！`:`${names}番の確率 ${pct}%に アップ！`,3000);
+  await bigText(m>1?'ラッキー番号 大チャンス！':`${names}番 大チャンス！`,'q',1300);
   w=Math.floor(R()*P.length);await decel(w);
  }
  else if(sc==='matta'){
@@ -578,7 +583,7 @@ async function play(){
  if(busy||!modal.hidden)return;
  if(!P.length){toast('ルーレットに番号がありません。リセットか設定を確認してください');return}
  busy=true;go.disabled=true;stage.classList.add('spinning');ac();gold=R()<.05;document.body.classList.toggle('golden',gold);
- const w=Math.floor(R()*P.length),sc=pick(P.length);lastSc=sc;
+ const w=Math.floor(R()*P.length);let sc=pick(P.length);if(gold&&P.length>=3)sc='fueru';lastSc=sc;
  try{await run(sc,w)}catch(e){console.error(e)}
  finally{setSlow(false);spot(false);stopLoops();mot=null;hub=0;lm='idle';hiIdx=-1;lucky=null;zoom(false);stage.classList.remove('spinning');busy=false;go.disabled=false;gold=false;document.body.classList.remove('golden');san.classList.remove('sleep');rebuild();go.focus();
   const left=P.length;if(st.ex&&!left)say('全員おわり！ おつかれさま！',4000);else if(st.ex&&left<=5)say(`のこり${left}人！`,3000);else say('つぎは だれかな？',2500)}
