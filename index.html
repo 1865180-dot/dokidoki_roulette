@@ -27,8 +27,7 @@ h1{margin:0;font:400 clamp(24px,3.4vw,40px)/1.1 'Dela Gothic One',sans-serif;bac
 .main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:0 max(3vw,14px) 20px;align-items:start}
 .stage{position:relative;overflow:hidden;border-radius:28px;display:grid;place-items:center;height:var(--S);min-height:320px;
  background:radial-gradient(circle,rgba(255,190,60,.22),transparent 62%);box-shadow:inset 0 0 0 3px rgba(255,210,63,.35),inset 0 0 90px rgba(0,0,0,.65)}
-.rays{position:absolute;inset:-60%;background:repeating-conic-gradient(rgba(255,220,120,.12) 0 9deg,transparent 9deg 18deg);animation:spin 60s linear infinite}
-.stage.spinning .rays{animation-duration:5s}
+.rays{position:absolute;inset:-60%;background:repeating-conic-gradient(rgba(255,220,120,.12) 0 9deg,transparent 9deg 18deg);}
 .stage::before,.stage::after{content:'';position:absolute;left:0;right:0;height:0;background:#000;z-index:3;transition:height .5s}
 .stage::before{top:0}.stage::after{bottom:0}
 .stage.slow::before,.stage.slow::after{height:11%}
@@ -65,7 +64,7 @@ h1{margin:0;font:400 clamp(24px,3.4vw,40px)/1.1 'Dela Gothic One',sans-serif;bac
 .cutin span{font:400 min(clamp(44px,10vw,150px),calc(70vw / var(--len,1)))/1 'Dela Gothic One',sans-serif;color:#fff;-webkit-text-stroke:4px #000;paint-order:stroke fill;text-shadow:0 6px 0 #000,0 0 30px rgba(255,255,255,.8);white-space:nowrap}
 .cutin.reach{background:repeating-linear-gradient(135deg,#ff0040 0 40px,#c4002f 40px 80px)}
 .cutin.chance{background:linear-gradient(90deg,#0037d6,#00c2ff,#0037d6)}
-.cutin.geki{background:linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,magenta,red);background-size:200% 100%;animation:cut 1.5s cubic-bezier(.2,.9,.2,1) both,rb .5s linear infinite}
+.cutin.geki{background:linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,magenta,red);animation:cut 1.5s cubic-bezier(.2,.9,.2,1) both}
 .cutin.geki span{color:#ffe14a}
 .cutin.matta{background:#000;border-block:10px solid #ff0033}
 .cutin.matta span{color:#ff1744}
@@ -76,7 +75,7 @@ h1{margin:0;font:400 clamp(24px,3.4vw,40px)/1.1 'Dela Gothic One',sans-serif;bac
 .big.cd{font-size:clamp(140px,32vw,380px)}
 @keyframes pop{from{transform:scale(3);opacity:0}to{transform:scale(1);opacity:1}}
 .res{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,0,8,.74);pointer-events:auto;animation:fade .3s both}
-.rays2{position:absolute;width:160vmax;height:160vmax;left:50%;top:50%;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(rgba(255,210,63,.35) 0 7deg,transparent 7deg 14deg);animation:spin 14s linear infinite;-webkit-mask-image:radial-gradient(circle,#000 8%,transparent 55%);mask-image:radial-gradient(circle,#000 8%,transparent 55%)}
+.rays2{position:absolute;width:160vmax;height:160vmax;left:50%;top:50%;margin:-80vmax 0 0 -80vmax;background:repeating-conic-gradient(rgba(255,210,63,.35) 0 7deg,transparent 7deg 14deg);-webkit-mask-image:radial-gradient(circle,#000 8%,transparent 55%);mask-image:radial-gradient(circle,#000 8%,transparent 55%)}
 .rcard{position:relative;text-align:center;padding:22px clamp(20px,5vw,56px) 28px;border-radius:36px;max-width:94vw;color:#4a0d00;
  background:linear-gradient(180deg,#fff4b8,#ffcf33 50%,#ff9500);box-shadow:0 0 0 6px #fff,0 0 0 12px #ff2d55,0 0 90px rgba(255,220,90,.9);animation:boom .7s cubic-bezier(.2,1.5,.4,1) both}
 .rlab{margin:0;font-weight:800;font-size:clamp(18px,2.6vw,28px)}
@@ -278,11 +277,11 @@ function heatCol(h,t){return h>=4?`hsl(${(t*360)%360} 100% 60%)`:['#ffffff','#3a
 function bulb(i,nb,t){
  switch(lm){
   case 'off':return null;
-  case 'spin':return (i+Math.floor(t*18))%4<2?'#fff6c2':null;
-  case 'rainbow':return `hsl(${(i*360/nb+t*500)%360} 100% 60%)`;
-  case 'red':return Math.floor(t*8)%2===i%2?'#ff2d55':null;
-  case 'win':return (Math.floor(t*7)+i)%2?'#ffd400':'#ffffff';
-  default:return (i+Math.floor(t*3))%2===0?'#fff1a0':null;
+  case 'spin':return '#fff6c2';
+  case 'rainbow':return `hsl(${i*360/nb} 100% 65%)`;
+  case 'red':return '#ff6b85';
+  case 'win':return i%2?'#ffd400':'#fff3b0';
+  default:return i%2===0?'#fff1a0':'#ffe58a';
  }
 }
 function draw(t){
@@ -309,7 +308,7 @@ function draw(t){
  for(let i=0;i<P.length;i++){
   const a0=-Math.PI/2+i*s;cx.beginPath();cx.moveTo(0,0);cx.arc(0,0,Rs,a0,a0+s);cx.closePath();
   cx.fillStyle=segCol(i);cx.fill();
-  if(i===hiIdx&&Math.floor(t*6)%2===0){cx.fillStyle='rgba(255,255,255,.6)';cx.fill()}
+  if(i===hiIdx){cx.fillStyle='rgba(255,255,255,.35)';cx.fill()}
   if(n>1){cx.strokeStyle='rgba(255,244,210,.9)';cx.lineWidth=W*.004;cx.stroke()}
  }
  cx.font=font(fs);cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
@@ -382,8 +381,8 @@ function frame(now){
 function el(tag,cls,html){const d=document.createElement(tag);d.className=cls;d.innerHTML=html;return d}
 function cutin(text,cls){const d=el('div','cutin '+cls,`<img src="sanchan.png" alt=""><span>${text}</span>`);d.style.setProperty('--len',[...text].length);fx.append(d);return wait(1500).then(()=>d.remove())}
 function bigText(text,cls,ms=1000){const d=el('div','big '+cls,text);d.style.setProperty('--len',[...String(text)].length);fx.append(d);return wait(ms).then(()=>d.remove())}
-function flash(col){const f=$('#flash');f.style.background=col;f.animate([{opacity:.85},{opacity:0}],{duration:480,easing:'ease-out'})}
-function shake(){stage.animate([0,1,2,3,4,5,6].map(i=>({transform:`translate(${(R()-.5)*(6-i)*5}px,${(R()-.5)*(6-i)*5}px)`})).concat([{transform:'none'}]),{duration:450})}
+function flash(){}
+function shake(){stage.animate([0,1,2,3,4,5,6].map(i=>({transform:`translate(${(R()-.5)*(6-i)*2}px,${(R()-.5)*(6-i)*2}px)`})).concat([{transform:'none'}]),{duration:450})}
 function spot(on){spotOn=on;spotEl.classList.toggle('on',on)}
 function showResult(num,fake){
  const d=el('div','res',`<div class="rays2"></div><div class="rcard"><p class="rlab">${fake?'決定！':gold?'金のさんちゃんが選んだのは…':'さんちゃんが選んだのは…'}</p><div class="rnum">${num}<small>番</small></div><p class="rsub">${fake?'おめでとう！':'さん、発表をお願いします！'}</p>${fake?'':'<button class="ok">OK（つぎへ）</button>'}<img class="rsan" src="sanchan.png" alt=""></div>`);
@@ -430,7 +429,7 @@ async function duel(wn,dn){
  const left=R()<.5,a=left?wn:dn,b=left?dn:wn,wi=left?0:1;
  const box=el('div','duel',`<h3>どっちだ!?</h3><div class="pair"><div class="dc">${a}</div><img class="dsan" src="sanchan.png" alt="さんちゃん"><div class="dc">${b}</div></div>`);
  fx.append(box);const cs=box.querySelectorAll('.dc');
- const fake=R()<.35,endOn=fake?1-wi:wi,ds=[];for(let t=55;t<560;t*=1.12)ds.push(t);
+ const fake=R()<.35,endOn=fake?1-wi:wi,ds=[];for(let t=170;t<650;t*=1.15)ds.push(t);
  let cur=ds.length%2?1-endOn:endOn;const ds2=box.querySelector('.dsan');const show=i=>{cs.forEach((c,j)=>c.classList.toggle('on',j===i));ds2.style.transform=`translateX(${i?35:-35}%) rotate(${i?14:-14}deg)`};
  show(cur);await wait(500);
  for(const d of ds){await wait(d);cur=1-cur;show(cur);S.tick()}
@@ -441,7 +440,7 @@ async function duel(wn,dn){
 async function bunshin(nums,wi){
  const box=el('div','bun',`<h3>さんちゃん分身の術！</h3><div class="trio">${nums.map(x=>`<div class="bs"><img src="sanchan.png" alt=""><div class="dc">${x}</div></div>`).join('')}</div>`);
  fx.append(box);const bs=[...box.querySelectorAll('.bs')];S.cut();await wait(1100);
- for(let k=0;k<14;k++){bs.forEach((b,j)=>b.classList.toggle('on',j===k%3));S.tick();await wait(110+k*14)}
+ for(let k=0;k<9;k++){bs.forEach((b,j)=>b.classList.toggle('on',j===k%3));S.tick();await wait(220+k*30)}
  bs.forEach(b=>b.classList.remove('on'));
  for(const j of[0,1,2].filter(j=>j!==wi).sort(()=>R()-.5)){await wait(1000);S.whoosh();bs[j].classList.add('poof')}
  await wait(700);bs[wi].classList.add('on');S.thud();flash('#ffffff');await wait(1300);box.remove();
