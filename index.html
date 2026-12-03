@@ -403,10 +403,17 @@ async function shatter(d){
  await wait(700);d.remove();
 }
 const HEART=[...Array(24)].map((_,j)=>{const a=j/24*TAU;return[16*Math.sin(a)**3/17,-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/17]});
+let SPR=null;
+function mkSpr(){
+ const mk=f=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.translate(32,32);f(g);return c};
+ SPR=[mk(g=>{g.font="52px 'Dela Gothic One',sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=7;g.strokeStyle='#2a1200';g.strokeText('3',0,2);g.fillStyle='#ffd23f';g.fillText('3',0,2)}),
+  mk(g=>{const z=28;g.beginPath();HEART.forEach(([x,y],j)=>j?g.lineTo(x*z,y*z):g.moveTo(x*z,y*z));g.closePath();g.fillStyle='#ffb3c8';g.fill();g.lineWidth=2.5;g.strokeStyle='#2a1200';g.stroke();
+   g.fillStyle='#2a1200';g.font="24px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('筑',0,1)})];
+}
 const cf=$('#conf'),cc=cf.getContext('2d');let parts=[],cfOn=false;
-function burst(x,y,dir){for(let i=0;i<140;i++)parts.push({x,y,vx:dir?dir*(6+R()*16):(R()-.5)*24,vy:-R()*22-6,r:R()*TAU,vr:(R()-.5)*.4,w:6+R()*8,h:8+R()*12,c:PAL[i%8],t:i%3,life:0})}
+function burst(x,y,dir){for(let i=0;i<(dir?45:90);i++)parts.push({x,y,vx:dir?dir*(6+R()*16):(R()-.5)*24,vy:-R()*22-6,r:R()*TAU,vr:(R()-.5)*.4,w:6+R()*8,h:8+R()*12,c:PAL[i%8],t:i%4===1?1:i%4===3?2:0,life:0})}
 function confetti(){
- cf.width=innerWidth;cf.height=innerHeight;burst(innerWidth/2,innerHeight*.45,0);
+ if(!SPR)mkSpr();cf.width=innerWidth;cf.height=innerHeight;burst(innerWidth/2,innerHeight*.45,0);
  setTimeout(()=>{burst(0,innerHeight*.8,1);burst(innerWidth,innerHeight*.8,-1)},350);
  if(!cfOn){cfOn=true;requestAnimationFrame(cfLoop)}
 }
@@ -415,9 +422,7 @@ function cfLoop(){
  for(const p of parts){p.vy+=.42;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life++;
   cc.save();cc.translate(p.x,p.y);cc.rotate(p.r*(p.t?.4:1));
   if(p.t===0){cc.fillStyle=p.c;cc.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r*2))+1)}
-  else if(p.t===1){const z=p.h*2.4;cc.font=`${z|0}px 'Dela Gothic One',sans-serif`;cc.textAlign='center';cc.textBaseline='middle';cc.lineWidth=z*.14;cc.strokeStyle='#2a1200';cc.strokeText('3',0,0);cc.fillStyle='#ffd23f';cc.fillText('3',0,0)}
-  else{const z=p.h*1.5;cc.beginPath();HEART.forEach(([x,y],j)=>j?cc.lineTo(x*z,y*z):cc.moveTo(x*z,y*z));cc.closePath();cc.fillStyle='#ffb3c8';cc.fill();cc.lineWidth=1.5;cc.strokeStyle='#2a1200';cc.stroke();
-   cc.fillStyle='#2a1200';cc.font=`${(z*.8)|0}px 'M PLUS Rounded 1c',sans-serif`;cc.textAlign='center';cc.textBaseline='middle';cc.fillText('筑',0,z*.05)}
+  else{const im=SPR[p.t-1],z=p.h*2.6;cc.drawImage(im,-z/2,-z/2,z,z)}
   cc.restore()}
  if(parts.length)requestAnimationFrame(cfLoop);else{cfOn=false;cc.clearRect(0,0,cf.width,cf.height)}
 }
@@ -552,7 +557,6 @@ async function run(sc,w){
  zoom(true);
  const fin=R();
  if(!simple&&fin<.22)await mekakushi();
- else if(!simple&&fin<.45){for(const k of['3','2','1']){S.beep();hop();say(k,800);await bigText(k,'cd',850)}S.beep(true)}
  hiIdx=w;lm='win';flash('#ffffff');S.fanfare();confetti();say('おめでとう！',2500);hop();
  st.picked=st.picked.filter(x=>x!==P[w]);st.picked.push(P[w]);save();renderHist();
  await showFinal(P[w]);
