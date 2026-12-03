@@ -266,12 +266,12 @@ function loopSnd(fn,ms){fn();const id=setInterval(fn,ms);loops.add(id);return()=
 const stopLoops=()=>{loops.forEach(clearInterval);loops.clear()};
 
 /* ---------- wheel state ---------- */
-let P=[],rot=0,mot=null,ts=1,lm='idle',hub=0,hiIdx=-1,busy=false,spotOn=false,lastSc='';
+let P=[],rot=0,mot=null,ts=1,lm='idle',hub=0,hiIdx=-1,busy=false,spotOn=false,lastSc='',lucky=null;
 const cv=$('#wheel'),cx=cv.getContext('2d'),cam=$('#cam'),ptr=$('#ptr'),stage=$('#stage'),fx=$('#fx'),spotEl=$('#spot'),go=$('#go'),modal=$('#modal');
 const seg=()=>TAU/Math.max(1,P.length);
 function pool(){const a=[];for(let i=st.min;i<=st.max;i++){if(st.abs.includes(i))continue;if(st.ex&&st.picked.includes(i))continue;a.push(i)}return a}
 function rebuild(){P=pool();rot=-.5*seg();updSide()}
-function segCol(i){const n=P.length;if(i===n-1&&n>1&&i%8===0)return PAL[3];return PAL[i%8]}
+function segCol(i){const n=P.length;if(lucky!=null&&P[i]===lucky)return i%2?'#ffe14a':'#ffc400';if(i===n-1&&n>1&&i%8===0)return PAL[3];return PAL[i%8]}
 function fit(){const r=cv.getBoundingClientRect(),d=Math.min(3,(window.devicePixelRatio||1)*1.6);cv.width=Math.round(r.width*d);cv.height=cv.width}
 const ro=new ResizeObserver(fit);ro.observe(cv);
 function heatCol(h,t){return h>=4?`hsl(${(t*360)%360} 100% 60%)`:['#ffffff','#3aa0ff','#2ee86a','#ff2d55'][h]}
@@ -315,7 +315,7 @@ function draw(t){
  cx.font=font(fs);cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';
  for(let i=0;i<P.length;i++){
   cx.save();cx.rotate(-Math.PI/2+i*s+s/2);cx.translate(tr,0);cx.rotate(Math.PI/2);
-  cx.lineWidth=fs*.16;cx.strokeStyle='rgba(40,0,10,.75)';cx.strokeText(P[i],0,0);cx.fillStyle='#fff';cx.fillText(P[i],0,0);cx.restore();
+  cx.lineWidth=fs*.16;cx.strokeStyle='rgba(40,0,10,.75)';cx.strokeText(P[i],0,0);cx.fillStyle=(lucky!=null&&P[i]===lucky)?'#ffe14a':'#fff';cx.fillText(P[i],0,0);cx.restore();
  }
  cx.restore();};
  face(rot);
@@ -471,9 +471,9 @@ async function slotReveal(num){
 }
 
 /* ---------- scenarios ---------- */
-const HEAT={normal:0,giri:1,gyaku:2,duel:2,black:2,misete:2,push:1,sleep:-9,bunshin:2,matta:1};
-const NEED={giri:2,gyaku:2,duel:2,misete:2,push:2,matta:2,bunshin:3};
-const WT={simple:{normal:6,giri:2,push:2},normal:{normal:3,giri:1.5,gyaku:1.5,duel:1.5,black:1,misete:1,push:2,sleep:1.5,bunshin:1.5,matta:2},max:{normal:.5,giri:1,gyaku:1.5,duel:1.5,black:1.5,misete:1.5,push:2,sleep:2,bunshin:2,matta:2.5}};
+const HEAT={normal:0,giri:1,gyaku:2,duel:2,black:2,misete:2,push:1,sleep:-9,bunshin:2,matta:1,fueru:-9};
+const NEED={giri:2,gyaku:2,duel:2,misete:2,push:2,matta:2,bunshin:3,fueru:2};
+const WT={simple:{normal:6,giri:2,push:2},normal:{normal:3,giri:1.5,gyaku:1.5,duel:1.5,black:1,misete:1,push:2,sleep:1.5,bunshin:1.5,matta:2,fueru:1.5},max:{normal:.5,giri:1,gyaku:1.5,duel:1.5,black:1.5,misete:1.5,push:2,sleep:2,bunshin:2,matta:2.5,fueru:2.5}};
 function pick(n){
  const ent=Object.entries(WT[st.lv]||WT.normal).filter(([k])=>n>=(NEED[k]||1));
  const one=()=>{let x=R()*ent.reduce((s,e)=>s+e[1],0);for(const[k,w]of ent){if((x-=w)<0)return k}return ent[0][0]};
@@ -542,6 +542,18 @@ async function run(sc,w){
   const arr=[w,o1,o2].sort(()=>R()-.5);await bunshin(arr.map(i=>P[i]),arr.indexOf(w));
   if(curIdx()!==w)await ease(targetRot(w,.5,0),1000,inOut);
  }
+ else if(sc==='fueru'){
+  const L=P[Math.floor(R()*n)],base=P.slice(),k=Math.max(8,Math.min(30,n));lucky=L;
+  say(`${L}番、ふえろ〜！`,0);S.cut();await cutin(`${L}番が ふえる！？`,'chance');
+  const pos=[...Array(k)].map((_,j)=>Math.floor((j+.5)*base.length/k)),ins=[];
+  for(const j of pos.map((_,j)=>j).sort(()=>R()-.5)){
+   ins.push(j);P=[];base.forEach((x,i)=>{P.push(x);ins.filter(q=>pos[q]===i).forEach(()=>P.push(L))});
+   S.up(1+ins.length%4);if(ins.length%4===0)hop();await wait(Math.max(70,190-ins.length*8));
+  }
+  const pct=Math.round(P.filter(x=>x===L).length/P.length*100);
+  flash('#ffe14a');S.fanfare();say(`${L}番の確率 ${pct}%に アップ！`,2600);await bigText(`${L}番 大チャンス！`,'q',1300);
+  w=Math.floor(R()*P.length);await decel(w);
+ }
  else if(sc==='matta'){
   const k=1+Math.floor(R()*Math.min(3,n-1));
   await decel(mod(w+k,n));await bigText('決定！','q',1000);
@@ -568,7 +580,7 @@ async function play(){
  busy=true;go.disabled=true;stage.classList.add('spinning');ac();gold=R()<.05;document.body.classList.toggle('golden',gold);
  const w=Math.floor(R()*P.length),sc=pick(P.length);lastSc=sc;
  try{await run(sc,w)}catch(e){console.error(e)}
- finally{setSlow(false);spot(false);stopLoops();mot=null;hub=0;lm='idle';hiIdx=-1;zoom(false);stage.classList.remove('spinning');busy=false;go.disabled=false;gold=false;document.body.classList.remove('golden');san.classList.remove('sleep');rebuild();go.focus();
+ finally{setSlow(false);spot(false);stopLoops();mot=null;hub=0;lm='idle';hiIdx=-1;lucky=null;zoom(false);stage.classList.remove('spinning');busy=false;go.disabled=false;gold=false;document.body.classList.remove('golden');san.classList.remove('sleep');rebuild();go.focus();
   const left=P.length;if(st.ex&&!left)say('全員おわり！ おつかれさま！',4000);else if(st.ex&&left<=5)say(`のこり${left}人！`,3000);else say('つぎは だれかな？',2500)}
 }
 
